@@ -1,0 +1,38 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HP-97 landscape</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#090b0d;display:grid;place-items:center;font-family:Arial;overflow:hidden}
+.device{width:100vw;height:56.25vw;max-height:100vh;max-width:177.78vh;padding:1%;border:10px solid #a99a60;border-radius:3%;background:linear-gradient(135deg,#d0bd7a,#77683b,#b4a064);display:grid;grid-template-rows:15% 1fr 9%;gap:1%}
+.top{display:grid;grid-template-columns:20% 1fr 20%;gap:1%}.brand,.display,.status{background:#171715;border:3px solid #6f633e;border-radius:5px;display:flex;align-items:center;padding:1%;color:#ddd5b9}.brand{justify-content:center;font-size:clamp(12px,2vw,30px)}.display{justify-content:flex-end;color:#ff4538;font:clamp(18px,3vw,46px) monospace}.status{justify-content:center;font-size:clamp(8px,1vw,15px)}
+.middle{display:grid;grid-template-columns:1fr 21%;gap:1%;min-height:0}.panel{background:linear-gradient(145deg,#45443e,#252522);border:4px solid #716746;border-radius:8px;padding:1%;display:grid;grid-template-columns:40% 60%;gap:1%;min-height:0}
+.left,.right{display:grid;gap:4% 2%;min-height:0}.left{grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(5,1fr)}.right{grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(6,1fr);gap:3% 2%}
+button{min-width:0;min-height:0;border:2px solid #151510;border-radius:0;background:linear-gradient(#5b594d,#39382f 45%,#1d1c17);box-shadow:0 3px 0 #111,inset 0 1px 1px #99917b;color:#f3ecd2;font-weight:bold;font-size:clamp(8px,1.1vw,17px);padding:0}
+button:active{transform:translateY(2px)}.num{background:linear-gradient(#fff0b8,#d4b96c 60%,#9a8041);color:#292315;font-size:clamp(12px,1.8vw,27px)}.olive{background:linear-gradient(#b1a36b,#81743e 55%,#5d512b)}.enter,.zero{grid-column:span 2}.plus{grid-row:span 2}
+.tape{background:#ded3ae;border:5px solid #756743;border-radius:7px;padding:3%;display:flex;flex-direction:column;min-height:0;color:#242218}.th{font-size:clamp(8px,1vw,14px);font-weight:bold;text-align:center;padding-bottom:3%}.paper{background:#fffdf3;flex:1;overflow:auto;padding:5%;font:clamp(12px,1.5vw,22px) monospace;white-space:pre-wrap}
+.foot{border:3px solid #5b5136;background:#24231e;color:#d7cba6;display:flex;align-items:center;justify-content:space-between;padding:0 2%;font-size:clamp(8px,1.3vw,20px);letter-spacing:.18em}
+</style><body><main class="device"><header class="top"><div class="brand">hp&nbsp;97</div><div class="display" id="display">0</div><div class="status">RPN · DEG</div></header><section class="middle"><div class="panel"><div class="left" id="left"></div><div class="right" id="right"></div></div><aside class="tape"><div class="th">PRINTING PAPER</div><div class="paper" id="paper">HP-97 READY</div></aside></section><footer class="foot"><span>hp&nbsp; HEWLETT · PACKARD · 97</span><span>RPN CALCULATOR</span></footer></main>
+<script>
+const L="A B C D E F LBL GTO GSB RTN BST SST x↔y LN eˣ →P STO RCL SIN COS TAN π RAD/DEG INT 1/x R/S √x x² % Δ%".split(" ");
+const left=document.getElementById("left"),right=document.getElementById("right"),display=document.getElementById("display"),paper=document.getElementById("paper");
+const memLetters=()=>memBank?"G H I J K L".split(" "):"A B C D E F".split(" ");
+L.forEach((t,i)=>{let b=document.createElement("button");b.textContent=t;b.title=t;b.onclick=()=>fn(i<6?memLetters()[i]:t);left.append(b)});
+function updateMemLabels(){[...left.children].slice(0,6).forEach((b,i)=>{b.textContent=memLetters()[i];b.title=memLetters()[i]})}
+const K=[["FIX","fix"],["SCI","sci"],["ENG","eng"],["PRINT X","print"],["MEM A–F/G–L","membank"],["ENTER ↑","enter","enter"],["CHS","chs"],["EEX","eex"],["÷","/"],["R↓","roll"],["7","7"],["8","8"],["9","9"],["×","*"],["x↔y","swap"],["4","4"],["5","5"],["6","6"],["−","-"],["CLx","clx"],["1","1"],["2","2"],["3","3"],["+","+","plus"],["0","0","zero"],[".","dot"],["DSP","dsp"]];
+let S=[0,0,0,0],buf="",typing=false,afterOp=false,angle="DEG",reg={},lastX=0,regMode=null,memBank=0;
+function fmt(x){if(!Number.isFinite(x))return String(x);return Number(x.toPrecision(10)).toString()}
+function cleanTrig(x){if(Math.abs(x)<1e-12)return 0;if(Math.abs(x-1)<1e-12)return 1;if(Math.abs(x+1)<1e-12)return -1;return x}
+function xval(){return typing?Number(buf):S[3]}
+function show(){display.textContent=typing?buf:fmt(S[3])}
+function log(t){paper.textContent+="\n"+t;paper.scrollTop=paper.scrollHeight}
+function lift(x){S=[S[1],S[2],x,x]}
+function replaceX(x){S[3]=x;typing=false;buf="";show()}
+function press(k){if(/^\d$/.test(k)){if(!typing&&afterOp){lift(S[3]);afterOp=false}buf=typing?buf+k:k;typing=true;show();return}if(k==="dot"){buf=typing?buf+".":"0.";typing=true;show();return}if(k==="eex"){buf=typing?buf+"e":"1e";typing=true;show();return}
+if(k==="enter"){let x=xval();lift(x);typing=false;afterOp=false;buf="";log(fmt(x));show();return}
+if(k==="chs"){buf=String(-xval());typing=true;show();return}
+if(["+","-","*","/"].includes(k)){let x=xval(),y=S[2],z=k==="+"?y+x:k==="-"?y-x:k==="*"?y*x:y/x;S=[S[0],S[1],S[2],z];typing=false;afterOp=true;buf="";log("= "+fmt(z));show();return}
+if(k==="clx"){replaceX(0);return}if(k==="swap"){let x=xval();S[3]=S[2];S[2]=x;typing=false;show();return}if(k==="roll"){S=[S[1],S[2],S[3],S[0]];typing=false;show();return}if(k==="print")log(fmt(xval()));if(k==="dsp")log("X = "+fmt(xval()));if(k==="membank"){memBank=1-memBank;updateMemLabels();document.querySelector(".status").textContent="MEMORIA "+(memBank?"G–L":"A–F");return}}
+function fn(t){let x=xval(),y=S[2],z=x;
+switch(t){case"x↔y":press("swap");return;case"LN":z=Math.log(x);break;case"eˣ":z=Math.exp(x);break;case"SIN":z=Math.sin(angle==="DEG"?x*Math.PI/180:x);z=cleanTrig(z);break;case"COS":z=Math.cos(angle==="DEG"?x*Math.PI/180:x);z=cleanTrig(z);break;case"TAN":z=Math.tan(angle==="DEG"?x*Math.PI/180:x);z=cleanTrig(z);break;case"√x":z=Math.sqrt(x);break;case"x²":z=x*x;break;case"1/x":z=1/x;break;case"INT":z=Math.trunc(x);break;case"π":z=Math.PI;break;case"%":z=y*x/100;break;case"Δ%":z=(x-y)/y*100;break;case"RAD/DEG":angle=angle==="DEG"?"RAD":"DEG";document.querySelector(".status").textContent="RPN · "+angle;return;case"STO": regMode="STO";document.querySelector(".status").textContent="STO · scegli "+(memBank?"G–L":"A–F");return;case"RCL": regMode="RCL";document.querySelector(".status").textContent="RCL · scegli "+(memBank?"G–L":"A–F");return;case"R/S":log("R/S");return;case"A":case"B":case"C":case"D":case"E":case"F":case"G":case"H":case"I":case"J":case"K":case"L":if(regMode==="STO"){reg[t]=x;regMode=null;document.querySelector(".status").textContent="RPN · "+angle;log("STO "+t+"  "+fmt(x));return}if(regMode==="RCL"){if(!(t in reg)){regMode=null;document.querySelector(".status").textContent="RPN · "+angle;log("Registro "+t+" vuoto");return}z=reg[t];regMode=null;document.querySelector(".status").textContent="RPN · "+angle;break}return;default:return}
+replaceX(z);log(t+"  "+fmt(z));}
+K.forEach(([t,k,c])=>{let b=document.createElement("button");b.textContent=t;b.className=c||("0123456789".includes(k)||k==="dot"?"num":"olive");if(c==="enter")b.classList.add("enter");if(c==="zero")b.classList.add("zero");if(c==="plus")b.classList.add("plus");b.onclick=()=>press(k);right.append(b)});
+document.addEventListener("keydown",e=>{if(/^\d$/.test(e.key)||[".","+","-","*","/"].includes(e.key)){press(e.key==="."?"dot":e.key);e.preventDefault()}else if(e.key==="Enter")press("enter");else if(e.key==="Backspace")press("clx");});
+</script></body></html>
